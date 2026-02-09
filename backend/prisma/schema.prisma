@@ -1,0 +1,169 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       String            @id @default(uuid())
+  username String            @unique
+  email    String            @unique
+  password String
+  role     Role
+  requests MaterialRequest[]
+}
+
+enum Role {
+  ADMIN
+  FACULTY
+  INVENTORY_STAFF
+  PURCHASING_STAFF
+}
+
+enum RequestStatus {
+  SUBMITTED
+  SEEN_BY_INVENTORY
+  VERIFIED
+  SENT_TO_PURCHASING
+  SEEN_BY_PURCHASING
+  APPROVED
+  ORDERED
+  REJECTED
+}
+
+model Course {
+  id       String            @id @default(uuid())
+  name     String
+  code     String            @unique
+  requests MaterialRequest[]
+}
+
+model MaterialRequest {
+  id         String           @id @default(uuid())
+  facultyId  String
+  faculty    User             @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  courseId   String? // Made optional for internal staff requests
+  course     Course?          @relation(fields: [courseId], references: [id]) // Relation is now optional
+  status     RequestStatus    @default(SUBMITTED)
+  items      MaterialItem[]
+  history    RequestHistory[]
+  quotations Quotation[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+}
+
+enum MaterialItemStatus {
+  PENDING
+  INVENTORY_FULFILLED
+  TO_PURCHASE
+}
+
+model MaterialItem {
+  id            String             @id @default(uuid())
+  requestId     String
+  request       MaterialRequest    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  name          String
+  specification String?
+  details       String?
+  quantity      Int
+  estimatedCost Float?
+  status        MaterialItemStatus @default(PENDING) // Track if item came from inventory or needs buying
+}
+
+model RequestHistory {
+  id        String          @id @default(uuid())
+  requestId String
+  request   MaterialRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  status    RequestStatus
+  changedBy String // User ID or Name
+  timestamp DateTime        @default(now())
+}
+
+model InventoryItem {
+  id            String         @id @default(uuid())
+  name          String
+  specification String?
+  details       String?
+  quantity      Int            @default(0)
+  items         BorrowedItem[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+enum BorrowStatus {
+  BORROWED
+  RETURNED
+}
+
+model BorrowedItem {
+  id              String        @id @default(uuid())
+  studentId       String // Student Roll Number or ID
+  inventoryItemId String
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id])
+  quantity        Int
+  status          BorrowStatus  @default(BORROWED)
+  borrowedAt      DateTime      @default(now())
+  returnedAt      DateTime?
+}
+
+model Supplier {
+  id         String             @id @default(uuid())
+  name       String
+  email      String             @unique
+  phone      String?
+  address    String?
+  materials  SupplierMaterial[]
+  quotations Quotation[]
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+}
+
+model SupplierMaterial {
+  id           String   @id @default(uuid())
+  supplierId   String
+  supplier     Supplier @relation(fields: [supplierId], references: [id])
+  materialName String
+  // unitPrice removed as per new requirement
+
+  @@unique([supplierId, materialName])
+}
+
+model Quotation {
+  id          String          @id @default(uuid())
+  requestId   String
+  request     MaterialRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  supplierId  String
+  supplier    Supplier        @relation(fields: [supplierId], references: [id])
+  items       QuotationItem[]
+  totalAmount Float           @default(0)
+  status      QuotationStatus @default(PENDING)
+  token       String?         @unique // For public vendor access
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+enum QuotationStatus {
+  PENDING
+  SUBMITTED
+  SELECTED
+  REJECTED
+}
+
+model QuotationItem {
+  id           String    @id @default(uuid())
+  quotationId  String
+  quotation    Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  materialName String
+  quantity     Int
+  unitPrice    Float
+  totalAmount  Float
+}

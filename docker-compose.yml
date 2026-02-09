@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: ./backend
+    container_name: procurement_backend
+    ports:
+      - "3334:3334"
+    environment:
+      - PORT=3334
+      # Note: For Docker, localhost refers to the container itself. 
+      # Use host.docker.internal or refer to services by name if they were communicating internally.
+      # But your DB is Neon (external), so standard connection string works.
+    env_file:
+      - ./backend/.env
+    restart: always
+
+  frontend:
+    build: ./frontend
+    container_name: procurement_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+    env_file:
+      - ./frontend/.env
+    depends_on:
+      - backend
+    restart: always

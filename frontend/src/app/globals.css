@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+:root {
+  /* Academic Design System Colors */
+  --academic-primary: #1f3a8a;
+  --academic-background: #ffffff;
+  --academic-surface: #f8fafc;
+  --academic-border: #e5e7eb;
+  --text-primary: #111827;
+  --text-muted: #4b5563;
+}
+
+@theme inline {
+  --color-primary: var(--academic-primary);
+  --color-background: var(--academic-background);
+  --color-surface: var(--academic-surface);
+  --color-border: var(--academic-border);
+  --color-text-primary: var(--text-primary);
+  --color-text-muted: var(--text-muted);
+
+  /* Typography - System UI fallback included via sans-serif */
+  --font-sans: Inter, system-ui, sans-serif;
+}
+
+body {
+  background-color: var(--academic-background);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
